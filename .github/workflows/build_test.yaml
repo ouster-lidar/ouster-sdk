@@ -28,19 +28,15 @@ jobs:
         python3 -m venv venv
         echo "${GITHUB_WORKSPACE}/venv/bin" >> "$GITHUB_PATH"
         echo "VIRTUAL_ENV=${GITHUB_WORKSPACE}/venv" >> "$GITHUB_ENV"
-    - name: install dev.py deps
-      run: pip install -r scripts/requirements.txt setuptools
-    - name: install system deps
-      run: sudo -E "$VIRTUAL_ENV/bin/python" ./scripts/dev.py utils install-system-packages --clangformat
-    - name: install python-deps
-      run: |
-        cd python && python setup.py egg_info && pip install `grep -v '^\[' src/*.egg-info/requires.txt`
-        pip install --force-reinstall mypy==1.14.1 flake8==7.1.2 clang-format==14.0.0
+    - name: install lint deps
+      run: pip install -r scripts/requirements.txt clang-format==14.0.0
     - name: cpp-lint
       run: python ./scripts/dev.py lint clang-format
     - name: python-lint
-      run: cd python && mypy ./src ./tests ../tests/hil ../tests/integration && flake8
-      continue-on-error: true
+      # Runs even if cpp-lint fails, so one push shows every lint problem.
+      # mypy runs in linux-python-build.
+      if: ${{ !cancelled() }}
+      run: python ./scripts/dev.py lint flake8
 
   linux-build:
     strategy:
@@ -101,6 +97,12 @@ jobs:
         OUSTER_SDK_CMAKE_ARGS:
     - name: run tests
       run: cd python/tests && python -m pytest -n4
+    - name: mypy (non-blocking)
+      # Needs the built bindings, so it runs here and not in lint. Not clean on
+      # this tree yet; make it blocking once it is.
+      if: ${{ !cancelled() && matrix.os == 'ubuntu-24.04' }}
+      continue-on-error: true
+      run: python ./scripts/dev.py lint mypy
 
   windows-build:
     runs-on: windows-latest
