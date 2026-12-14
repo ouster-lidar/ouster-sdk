@@ -118,9 +118,17 @@ jobs:
       run: cd build/ && ctest -j4 -C Release --output-on-failure
 
   windows-python-build:
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.14"]
     runs-on: windows-latest
     steps:
     - uses: actions/checkout@v7
+    - uses: astral-sh/setup-uv@v10.4.2
+      with:
+        python-version: ${{ matrix.python }}
+        activate-environment: true
     - uses: seanmiddleditch/gha-setup-ninja@v6
     - uses: ilammy/msvc-dev-cmd@v1
     - name: vcpkg build
@@ -132,7 +140,7 @@ jobs:
         token: ${{ github.token }}
         fetch-depth: 0
     - name: install python-deps
-      run: pip install pytest pytest-xdist
+      run: uv pip install pytest pytest-xdist
     - name: build python
       # setup.py shlex-splits OUSTER_SDK_CMAKE_ARGS, which strips backslashes, so use a forward-slash path
       shell: bash
@@ -141,7 +149,7 @@ jobs:
       run: |
         export OUSTER_SDK_CMAKE_ARGS="${VCPKG_CMAKE_CONFIG//\\//}"
         echo "OUSTER_SDK_CMAKE_ARGS=$OUSTER_SDK_CMAKE_ARGS"
-        cd python && python -m pip install -e .[test]
+        cd python && uv pip install -e '.[test]'
     - name: run tests
       run: cd python/tests && python -m pytest -n3
 
@@ -166,20 +174,23 @@ jobs:
       run: cd build/ && ctest -j3 --output-on-failure
 
   mac-python-build:
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.14"]
     runs-on: macos-latest
     steps:
     - uses: actions/checkout@v7
-    - name: setup venv
-      run: |
-        python3 -m venv venv
-        echo "${GITHUB_WORKSPACE}/venv/bin" >> "$GITHUB_PATH"
-        echo "VIRTUAL_ENV=${GITHUB_WORKSPACE}/venv" >> "$GITHUB_ENV"
+    - uses: astral-sh/setup-uv@v10.4.2
+      with:
+        python-version: ${{ matrix.python }}
+        activate-environment: true
     - name: install dev.py deps
-      run: pip install -r scripts/requirements.txt
+      run: uv pip install -r scripts/requirements.txt
     - name: install system deps
       run: python ./scripts/dev.py utils install-system-packages
     - name: build python
-      run: cd python && pip install pytest pytest-xdist && pip install -e .[test]
+      run: cd python && uv pip install pytest pytest-xdist && uv pip install -e '.[test]'
     - name: set netparams
       run: sudo sysctl -w net.inet.udp.maxdgram=65535
     - name: run tests
