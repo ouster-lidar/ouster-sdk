@@ -12,11 +12,13 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Cancel superseded PR runs; let every master run finish.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   lint:
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
     - uses: actions/checkout@v7
     - name: setup venv
@@ -46,6 +48,7 @@ jobs:
       matrix:
         os: [ubuntu-22.04, ubuntu-24.04, ubuntu-26.04, ubuntu-22.04-arm, ubuntu-24.04-arm, ubuntu-26.04-arm]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
     steps:
     - uses: actions/checkout@v7
     - name: setup venv
@@ -75,6 +78,7 @@ jobs:
       matrix:
         os: [ubuntu-22.04, ubuntu-24.04, ubuntu-26.04, ubuntu-22.04-arm, ubuntu-24.04-arm, ubuntu-26.04-arm]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
     steps:
     - uses: actions/checkout@v7
     - name: setup venv
@@ -100,6 +104,7 @@ jobs:
 
   windows-build:
     runs-on: windows-latest
+    timeout-minutes: 120
     steps:
     - uses: actions/checkout@v7
     - name: vcpkg build
@@ -123,6 +128,7 @@ jobs:
       matrix:
         python: ["3.10", "3.14"]
     runs-on: windows-latest
+    timeout-minutes: 120
     steps:
     - uses: actions/checkout@v7
     - uses: astral-sh/setup-uv@v10.4.2
@@ -155,6 +161,7 @@ jobs:
 
   mac-build:
     runs-on: macos-latest
+    timeout-minutes: 60
     steps:
     - uses: actions/checkout@v7
     - name: setup venv
@@ -179,6 +186,7 @@ jobs:
       matrix:
         python: ["3.10", "3.14"]
     runs-on: macos-latest
+    timeout-minutes: 60
     steps:
     - uses: actions/checkout@v7
     - uses: astral-sh/setup-uv@v10.4.2
